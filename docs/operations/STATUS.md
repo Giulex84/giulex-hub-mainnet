@@ -1,10 +1,11 @@
 # Status — Arena
 
+Arena production was released through PR #85 on 2026-11-27. Vercel deployment dpl_5syxBAJvkYZS7ugGjDSG9FEtwhKj was READY at commit e27a6b9a43ab706ba01c8a989f48f87473ce2082 when rechecked on 2026-11-30. The candidate CI passed. Production authentication and payments were not retested. The earlier baseline below is historical.
+
 Evidence date: 2026-11-27. Source baseline: `23caa67636887987304b2453547933e890c7c2d9`.
 Production deployment metadata: Vercel READY matching baseline; this does not verify authenticated flows, database health or private Portal status.
 
 ## Open issues
-- Baseline check-daily-recovery expected closed telemetry; this branch updates assertions to zero events while preserving gameplay checks.
 - Classic scoring is client-derived with backend bounds; requires a separate threat-model review before claiming cheat resistance.
 - Historical public listing image discrepancy and wallet recovery ticket remain owner/Portal matters; never request seed phrases.
 - Private report data and actual user/retention numbers not acquired.
