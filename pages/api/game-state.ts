@@ -6,7 +6,7 @@
 const crypto = require("crypto");
 const { bearerFromRequest, arenaSessionFromRequest, verifyArenaSession, verifyAccessToken } = require("../../lib/pi");
 const { getGameState, saveGameState, getClassicLeaderboard, recordClassicResult, getDailyChallenge, acquireDailyLock, releaseDailyLock, flipDailyCard, getReplayCredits, startDailyChallenge, resetDailyChallenge, recordDailyResult, recordDailyCompletion, getDailyMeta, getDailyLeaderboard, getPvpMatch, savePvpMatch, getUserPvpMatch, setUserPvpMatch, clearUserPvpMatch, getPvpQueue, setPvpQueue, clearPvpQueue, acquirePvpLock, releasePvpLock, acquirePvpMatchLock, releasePvpMatchLock, flipPvpCard, isStoreConfigured } = require("../../lib/store");
-const { safeRecordMetric } = require("../../lib/metrics");
+const { safeRecordMetric, safeRecordPvpOpen } = require("../../lib/metrics");
 const DAILY_SYMBOLS = ["⚔", "🔥", "🛡", "🏹", "👑", "💎"];
 const MAX_MOVES = 18;
 const today = () => new Date().toISOString().slice(0, 10);
@@ -94,6 +94,9 @@ export default async function handler(req, res) {
         const day = today();
         if (action === "client-event") {
             const event = String(req.body?.event || "");
+            if (event === "pvp_opened") {
+                return res.status(200).json({ ok: await safeRecordPvpOpen(user.uid) });
+            }
             if (!new Set(["daily_viewed", "daily_timeout", "daily_recovered", "pvp_timeout", "pvp_recovered"]).has(event))
                 return res.status(400).json({ error: "Invalid event" });
             await safeRecordMetric(user.uid, event, `${day}:${event}`);

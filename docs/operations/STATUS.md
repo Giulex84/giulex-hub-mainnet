@@ -18,3 +18,9 @@ See CYCLE-2026-11-27.md for executed commands, actual results, candidate branch/
 - Local tests: isolated fixtures, never a claim about live identity/payment success.
 - Historical: screenshots/user videos and old docs; dates matter.
 - Unknown: private metrics, current Portal approval, current wallet claims, actual notification delivery and production DB health unless separately acquired.
+
+## PvP usage measurement candidate (2026-12-17)
+
+This isolated candidate adds a best-effort, owner-only daily count of authenticated accounts opening PvP. It does not replace PvP, count matches, or change ordinary attendance. The first observed day and the current UTC day are partial; earlier days are unmeasured, not zero. Duplicate views use daily-scoped pseudonyms and expire within 35 days. The report displays at most 30 days. No backfill or production configuration change is needed.
+
+Rollback: revert the feature commit; no schema migration or live data cleanup is required. Daily pseudonym sets expire automatically. Verify the pinned Preview build source before any separately approved release; do not use live accounts or data to test Preview.

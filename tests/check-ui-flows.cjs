@@ -16,6 +16,7 @@ async function make({incomplete=false}={}){
  else if(body.action==='daily-status')value={daily,meta:{},replayCredits:1};
  else if(body.action==='daily-flip'){assert.equal(body.day,day);assert.equal(body.expectedAttemptId,'attempt');assert.equal(body.expectedMoves,daily.moves);assert.equal(body.expectedFirstIndex,daily.firstIndex);daily={...daily,firstIndex:body.index,firstValue:'⚔'};value={daily,reveal:{index:body.index,value:'⚔',pending:true}};}
  else if(body.action==='daily-weekly')value={leaders:[{rank:1,username:'winner',days:3,moves:20,score:1200,medal:1}],position:4,completedDays:3,cosmetics:["ocean"]};
+ else if(body.action==='client-event'){assert.deepEqual(body,{action:'client-event',event:'pvp_opened'});assert.equal(options.headers['X-Arena-Session'],'session');value={ok:true};}
  else if(body.action==='pvp-status')value={pvp:null};
  else if(body.action==='pvp-start')value={pvp:{status:'waiting',maxMoves:18,own:{status:'active',matched:[],matchedValues:{},moves:0,firstIndex:null}}};
  else if(body.action==='pvp-cancel')value={pvp:null,cancelled:true};
@@ -30,6 +31,11 @@ x.d.getElementById('premium').click();await pause(5);assert.equal(x.stats().wall
 x.d.getElementById('dailyTab').click();await pause(10);await x.d.getElementById('startDaily').onclick();await x.w.dailyFlip(0);assert(x.stats().calls.some(c=>c.body.action==='daily-flip'));assert(x.d.getElementById('weeklyDailyLeaders').textContent.includes('winner'));assert.equal(x.d.getElementById('weeklyProgress').value,3);x.d.getElementById('cardStyle').value='ocean';x.d.getElementById('cardStyle').onchange();assert.equal(x.d.body.dataset.cardStyle,'ocean');assert.equal(x.w.localStorage.getItem('arena-card-style:u'),'ocean');assert(x.d.getElementById('loginRewardProgress').parentElement.hidden);
 for(const language of ['en','it','es','fr','pt','de','id','zh']){x.w.ArenaUI.setLanguage(language);await pause(5);assert.equal(x.d.documentElement.lang,language);assert(![...x.d.querySelectorAll('button,p,small,span')].some(el=>el.textContent.includes('undefined')));}
 x.w.ArenaUI.setLanguage('it');x.w.renderClassicLeaderboard({leaders:[{rank:1,username:'winner',score:100,level:2,previousWeekBadge:{rank:1,week:'2026-10-19'}}]});await pause(5);assert.equal(x.d.querySelector('#classicLeaders [role=img]').getAttribute('aria-label'),'Oro della settimana scorsa');
-x.d.getElementById('pvpTab').click();await pause(5);await x.d.getElementById('startPvp').onclick();await x.d.getElementById('cancelPvp').onclick();assert(x.d.getElementById('cancelPvp').classList.contains('hidden'));assert(!x.d.querySelector('meta[name=viewport]').content.includes('user-scalable=no'));await x.close();
+const openEvents=()=>x.stats().calls.filter(c=>c.body.event==='pvp_opened').length;
+assert.equal(openEvents(),0);
+x.d.getElementById('pvpTab').click();await pause(5);assert.equal(openEvents(),1);
+x.d.getElementById('classicTab').click();x.d.getElementById('pvpTab').click();await pause(5);
+x.d.dispatchEvent(new x.w.Event('visibilitychange'));await pause(5);assert.equal(openEvents(),1);
+await x.d.getElementById('startPvp').onclick();await x.d.getElementById('cancelPvp').onclick();assert(x.d.getElementById('cancelPvp').classList.contains('hidden'));assert(!x.d.querySelector('meta[name=viewport]').content.includes('user-scalable=no'));await x.close();
 console.log('DOM flow PASS: no outage notice; authenticated SDK recovery queue and retry; restored entitlements; saved board; wallet confirmation/test prices; Daily expectations; weekly cosmetic progression; 8 languages; medals; PvP cancellation; zoom. No real wallet or Pi API was used.');
 })().catch(e=>{console.error(e);process.exitCode=1});

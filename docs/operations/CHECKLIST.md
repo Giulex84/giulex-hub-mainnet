@@ -19,3 +19,8 @@
 - [ ] Protect CI checks/environments in GitHub settings if owner grants administration access.
 
 For each issue add severity, reproduction, root cause, attempts, evidence, owner action if required, and next independent action. After three different unsuccessful approaches mark blocked and continue elsewhere.
+
+## PvP openings candidate
+- [x] Local Redis: concurrent opens deduplicated; empty, partial and unmeasured days distinguished; bounded retention and aggregate-only report.
+- [x] Isolated UI and report checks: explicit tab opens only, no duplicate on polling/visibility, owner gate and normal attendance preserved.
+- [ ] Verify the candidate Preview metadata and obtain explicit owner approval before any Mainnet change.
