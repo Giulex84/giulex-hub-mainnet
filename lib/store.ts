@@ -535,6 +535,33 @@ async function getMetricsReport(days){
   return labels.map((day,i)=>{const r=raw[i]||{};return {day,uniqueUsers:Number(r.users)||0,returningUsers:r.returning===null?null:Number(r.returning)||0,events:{login:Number(r.logins)||0},tracking:r.modern?'login-only':'legacy-activity',trackingStartedAt:r.startedAt||null,transitionDay:day==="2026-10-20",dataPartial:day==='2026-10-20'}});
 }
 // END MINIMAL REPORT
+
+// Isolate short-lived PvP observations from attendance and gameplay.
+const pvpOpenPrefix = 'arena:metrics:pvp-open-v1:';
+export async function recordPvpOpen(day, subject, observedAt) {
+  const script = `
+local added=redis.call('SADD',KEYS[1],ARGV[1])
+redis.call('EXPIREAT',KEYS[1],ARGV[2])
+local first=redis.call('GET',KEYS[2])
+if not first or ARGV[3]<first then redis.call('SET',KEYS[2],ARGV[3]) end
+return added`;
+  const expires = Date.parse(day+'T00:00:00Z') / 1000 + 35 * 86400;
+  await command(['EVAL',script,2,pvpOpenPrefix+day,pvpOpenPrefix+'started-at',subject,expires,observedAt]);
+}
+export async function getPvpOpenReport(days) {
+  const count = Math.max(1,Math.min(30,Math.trunc(Number(days)||30)));
+  const now=Date.now();
+  const labels=Array.from({length:count},(_,i)=>new Date(now-i*86400000).toISOString().slice(0,10));
+  const keys=[pvpOpenPrefix+'started-at',...labels.map(day=>pvpOpenPrefix+day)];
+  const script=`
+local first=redis.call('GET',KEYS[1])
+local out={}
+if first then for i=2,#KEYS do out[i-1]=redis.call('SCARD',KEYS[i]) end end
+return cjson.encode({startedAt=first or cjson.null,counts=out})`;
+  const report=JSON.parse(await command(['EVAL',script,keys.length,...keys]));
+  const firstDay=report.startedAt?.slice(0,10);
+  return {startedAt:report.startedAt, rows:firstDay ? labels.flatMap((day,i)=>day<firstDay?[]:[{day,users:report.counts[i],partial:day===firstDay||i===0}]) : []};
+}
 // Weekly cosmetic progression. No prize payments or attendance ticket grants.
 
 

@@ -1,9 +1,10 @@
 const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/strict'),ts=require('typescript');
 const mod={exports:{}};
-let reportReads=0,summitFails=true;
+let reportReads=0,summitFails=true,pvpFails=true;
 const store={
  isStoreConfigured:()=>true,
  getMetricsReport:async()=>{reportReads++;return[{day:'2026-11-18',uniqueUsers:2}]},
+ getPvpOpenReport:async()=>{if(pvpFails)throw Error('PvP observation unavailable');return {rows:[{day:'2026-11-18',users:1}]};},
  getSummitReport:async()=>{if(summitFails)throw Error('sample unavailable');return{rows:[]}}
 };
 vm.runInNewContext(ts.transpileModule(fs.readFileSync('pages/api/metrics.ts','utf8'),{
@@ -27,7 +28,9 @@ async function call(headers){
  assert.equal(partial.code,200);
  assert.equal(partial.body.rows[0].uniqueUsers,2);
  assert.equal(partial.body.summit.unavailable,true);
- summitFails=false;
+ assert.equal(partial.body.pvpOpens.unavailable,true);
+ summitFails=false;pvpFails=false;
+ assert.equal((await call({'x-arena-metrics-key':'test-only'})).body.pvpOpens.rows[0].users,1);
  assert.equal((await call({'x-arena-metrics-key':'test-only'})).body.summit.rows.length,0);
  console.log('Private report authorization and ordinary attendance during a sample outage passed.');
 })().catch(error=>{console.error(error);process.exitCode=1});

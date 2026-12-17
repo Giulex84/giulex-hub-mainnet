@@ -952,7 +952,17 @@
       }
       $("premium").onclick=()=>confirmPurchase("premium",startPremiumPayment);
       function renderLoginReward(){ document.body.dataset.cardStyle="default"; }
+      let pvpOpenSentForDay = null;
+      function observePvpOpen() {
+        const day = new Date().toISOString().slice(0,10);
+        if (pvpOpenSentForDay === day) return;
+        pvpOpenSentForDay = day;
+        const retryOnNextOpen = () => { if (pvpOpenSentForDay === day) pvpOpenSentForDay = null; };
+        void api("/api/game-state", {action:"client-event",event:"pvp_opened"})
+          .then(result => { if (!result.ok) retryOnNextOpen(); },retryOnNextOpen);
+      }
       function showTab(name) {
+        const openingPvp = name === "pvp" && $("pvp").classList.contains("hidden");
         $("dailyWeeklyPanel").hidden=name!=="daily";
         for (const tab of ["classic", "daily", "pvp"]) {
           $(tab).classList.toggle("hidden", name !== tab);
@@ -967,7 +977,10 @@
           }
           if (!dailyLoaded || (dailyState?.day && dailyState.day !== new Date().toISOString().slice(0,10))) loadDaily();
         }
-        if (name === "pvp" && storeReady) loadPvp();
+        if (name === "pvp" && storeReady) {
+          loadPvp();
+          if (openingPvp) observePvpOpen();
+        }
       }
       for(const [index,mode] of ["classic","daily","pvp"].entries())$(mode+"Tab").addEventListener?.("keydown",event=>{if(!["ArrowLeft","ArrowRight","Home","End"].includes(event.key))return;event.preventDefault();const next=event.key==="Home"?0:event.key==="End"?2:(index+(event.key==="ArrowRight"?1:2))%3;const target=["classic","daily","pvp"][next];showTab(target);$(target+"Tab").focus();});
       $("classicTab").onclick = () => showTab("classic");
