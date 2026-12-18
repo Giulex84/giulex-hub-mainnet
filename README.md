@@ -11,7 +11,7 @@ This revision follows the current Pi developer architecture: Pi SDK on the front
 
 ## Current release evidence
 
-Vercel's production alias resolves to READY deployment `dpl_9A2Z69yRGHH1TpNZktMkEKHAdHAu` at commit `5622e94ffc5b72b967ec47eed12736ee7ec92cad` (PR #87). This establishes deployment, not current reviewer status, payment success, or live analytics values.
+On December 17, 2026, Vercel's production alias resolved to READY deployment `dpl_9A2Z69yRGHH1TpNZktMkEKHAdHAu` at commit `5622e94ffc5b72b967ec47eed12736ee7ec92cad` (PR #87). This establishes deployment, not current reviewer status, payment success, or live analytics values.
 
 The private dashboard measures daily distinct authenticated PvP opens, not matches or retention. First and current UTC days are partial; dates before the first recorded open are unmeasured. See [operational status](docs/operations/STATUS.md) for the measurement boundary.
 
