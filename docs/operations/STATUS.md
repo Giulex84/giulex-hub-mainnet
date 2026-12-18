@@ -1,6 +1,6 @@
 # Status — Arena
 
-The Vercel production alias resolves to READY deployment `dpl_9A2Z69yRGHH1TpNZktMkEKHAdHAu`, targeting main commit `5622e94ffc5b72b967ec47eed12736ee7ec92cad` (PR #87, 2026-12-17). This is provider metadata, not a new verification of Pi Browser sign-in, payments, production data, or Portal status.
+On December 17, 2026, the Vercel production alias resolved to READY deployment `dpl_9A2Z69yRGHH1TpNZktMkEKHAdHAu`, targeting main commit `5622e94ffc5b72b967ec47eed12736ee7ec92cad` (PR #87, 2026-12-17). This is provider metadata, not a new verification of Pi Browser sign-in, payments, production data, or Portal status.
 
 Historical: PR #85 was released on 2026-11-27 at `e27a6b9a43ab706ba01c8a989f48f87473ce2082`; its QA details remain in the cycle record.
 
