@@ -9,11 +9,17 @@ Privacy covers public rankings, ordinary sign-in metrics and the temporary Novem
 
 This revision follows the current Pi developer architecture: Pi SDK on the frontend, `/v2/me` verification on the backend, Server API Key only on the backend, and U2A approval/completion performed server-side.
 
-## Verified status — 2026-10-31
+## Current release evidence
+
+Vercel's production alias resolves to READY deployment `dpl_9A2Z69yRGHH1TpNZktMkEKHAdHAu` at commit `5622e94ffc5b72b967ec47eed12736ee7ec92cad` (PR #87). This establishes deployment, not current reviewer status, payment success, or live analytics values.
+
+The private dashboard measures daily distinct authenticated PvP opens, not matches or retention. First and current UTC days are partial; dates before the first recorded open are unmeasured. See [operational status](docs/operations/STATUS.md) for the measurement boundary.
+
+## Historical status — 2026-10-31
 
 User-supplied Developer Portal screenshot shows Arena Mainnet Ecosystem Listing Listed and PiNet Active. The public Pi Apps screenshot also shows Arena as a Mainnet App, but its image displays No Image. The cause of that image discrepancy is not established.
 
-Production baseline: `d759cdfd5250da271a0852bb04ad6814ddcafa4a`; Vercel production READY and mapped to this commit. Authenticated functionality was not retested. package.json has no app version; do not invent a technical version from a portal label.
+Historical October production baseline: `d759cdfd5250da271a0852bb04ad6814ddcafa4a`; Vercel production READY and mapped to this commit. Authenticated functionality was not retested. package.json has no app version; do not invent a technical version from a portal label.
 
 The owner reports that jr.pi opens Arena. A formal auction-claim status screen for that domain was not acquired. The lost-seed app-wallet issue is documented in ticket PINETWORK-5851408 and is distinct from listing status; no secrets are required for this reconciliation.
 
@@ -155,7 +161,7 @@ Progress, points and rank writes are atomic. Lower-score stale saves cannot roll
 
 ## Minimal analytics release
 
-Ordinary analytics collect successful Mainnet Pi logins, distinct daily accounts and returning accounts. The time-limited Daily sample below adds three verified gameplay events. Legacy data is preserved; missing historical return counts are not reconstructed. Reports distinguish login-only collection from older activity counters. The Arena October 20, 2026 incident is marked as partial data, not backfilled. Payment receipts and gameplay persistence are unchanged.
+Ordinary analytics collect successful Mainnet Pi logins, distinct daily accounts and returning accounts. The completed November 17–20 Daily sample below collected three gameplay events; its collection hooks were removed after closure. Legacy data is preserved; missing historical return counts are not reconstructed. Reports distinguish login-only collection from older activity counters. The Arena October 20, 2026 incident is marked as partial data, not backfilled. Payment receipts and gameplay persistence are unchanged.
 
 
 ## Temporary Daily measurement · November 17–20, 2026

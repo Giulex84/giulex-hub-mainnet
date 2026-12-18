@@ -1,9 +1,8 @@
 # Status — Arena
 
-Arena production was released through PR #85 on 2026-11-27. Vercel deployment dpl_5syxBAJvkYZS7ugGjDSG9FEtwhKj was READY at commit e27a6b9a43ab706ba01c8a989f48f87473ce2082 when rechecked on 2026-11-30. The candidate CI passed. Production authentication and payments were not retested. The earlier baseline below is historical.
+The Vercel production alias resolves to READY deployment `dpl_9A2Z69yRGHH1TpNZktMkEKHAdHAu`, targeting main commit `5622e94ffc5b72b967ec47eed12736ee7ec92cad` (PR #87, 2026-12-17). This is provider metadata, not a new verification of Pi Browser sign-in, payments, production data, or Portal status.
 
-Evidence date: 2026-11-27. Source baseline: `23caa67636887987304b2453547933e890c7c2d9`.
-Production deployment metadata: Vercel READY matching baseline; this does not verify authenticated flows, database health or private Portal status.
+Historical: PR #85 was released on 2026-11-27 at `e27a6b9a43ab706ba01c8a989f48f87473ce2082`; its QA details remain in the cycle record.
 
 ## Open issues
 - Classic scoring is client-derived with backend bounds; requires a separate threat-model review before claiming cheat resistance.
@@ -19,8 +18,8 @@ See CYCLE-2026-11-27.md for executed commands, actual results, candidate branch/
 - Historical: screenshots/user videos and old docs; dates matter.
 - Unknown: private metrics, current Portal approval, current wallet claims, actual notification delivery and production DB health unless separately acquired.
 
-## PvP usage measurement candidate (2026-12-17)
+## Deployed PvP usage measurement (PR #87)
 
-This isolated candidate adds a best-effort, owner-only daily count of authenticated accounts opening PvP. It does not replace PvP, count matches, or change ordinary attendance. The first observed day and the current UTC day are partial; earlier days are unmeasured, not zero. Duplicate views use daily-scoped pseudonyms and expire within 35 days. The report displays at most 30 days. No backfill or production configuration change is needed.
+The deployed feature adds a best-effort, owner-only daily count of authenticated accounts opening PvP. It does not replace PvP, count matches, or change ordinary attendance. The first observed day and the current UTC day are partial; earlier days are unmeasured, not zero. Duplicate views use daily-scoped pseudonyms and expire within 35 days. The report displays at most 30 days. No backfill was performed. A zero means no open was recorded, not proof that no user visited PvP; writes are best effort. Counts are per UTC day and must not be summed as unique users across the period.
 
-Rollback: revert the feature commit; no schema migration or live data cleanup is required. Daily pseudonym sets expire automatically. Verify the pinned Preview build source before any separately approved release; do not use live accounts or data to test Preview.
+Rollback: revert the feature commit; no schema migration or live data cleanup is required. Daily pseudonym sets expire automatically. Verify any separately approved rollback against the intended deployment; do not use live accounts or data to test Preview.
