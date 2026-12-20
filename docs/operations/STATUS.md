@@ -23,3 +23,7 @@ See CYCLE-2026-11-27.md for executed commands, actual results, candidate branch/
 The deployed feature adds a best-effort, owner-only daily count of authenticated accounts opening PvP. It does not replace PvP, count matches, or change ordinary attendance. The first observed day and the current UTC day are partial; earlier days are unmeasured, not zero. Duplicate views use daily-scoped pseudonyms and expire within 35 days. The report displays at most 30 days. No backfill was performed. A zero means no open was recorded, not proof that no user visited PvP; writes are best effort. Counts are per UTC day and must not be summed as unique users across the period.
 
 Rollback: revert the feature commit; no schema migration or live data cleanup is required. Daily pseudonym sets expire automatically. Verify any separately approved rollback against the intended deployment; do not use live accounts or data to test Preview.
+
+## Daily milestone feedback candidate
+
+The Daily result can display one localized compliment after a confirmed finishing move. It recognizes fewer moves than the same-day saved best, a verified consecutive-day milestone, a first perfect board or a completed first attempt. It reads the existing response only and adds no requests, new records, comparative metrics, or changes to scores, payments or PvP. Restored results and ordinary replays are not treated as fresh achievements. Reverting the patch needs no data or configuration changes. This is a candidate, not a production or Portal release.
