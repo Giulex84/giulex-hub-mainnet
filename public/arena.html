@@ -32,6 +32,8 @@
       * {
         box-sizing: border-box;
       }
+      #dailyPraise { margin: 0; }
+      #dailyPraise:not(:empty) { margin-top: 8px; color: var(--cyan); }
       body {
         margin: 0;
         min-height: 100vh;
@@ -513,6 +515,7 @@
             <button id="syncDaily" class="action secondary hidden">RESTORE SAVED DAILY</button>
             <button id="startDaily" class="action">START DAILY ARENA</button>
             <div id="dailyFeedback" role="status" aria-live="polite"></div><div id="dailyResult" class="daily-result hidden"></div>
+            <p id="dailyPraise" class="muted" role="status" aria-atomic="true"></p>
             <p id="dailyResultUnlock" class="muted hidden" aria-live="polite"></p>
             <div class="daily-meta">
               <span>TODAY ATTEMPTS<b id="dailyAttempts">0</b></span
@@ -1056,7 +1059,46 @@
           ? count : 0;
       }
       let dailyUnlockMessage = "";
+      let dailyPraise = null, renderedDailyPraise = "";
+      function dailyCompletionPraise(previous, previousMeta, { daily, meta, reveal }) {
+        if (previous?.status !== "active" || daily?.status !== "completed" ||
+            daily.day !== previous.day || !daily.attemptId || daily.attemptId !== previous.attemptId ||
+            reveal?.matched !== true || reveal.pending || daily.matches !== 6 ||
+            !Number.isInteger(daily.moves) || daily.moves < 6 || daily.moves > 18) return "";
+
+        const oldBest = previousMeta?.best, best = meta?.best;
+        if (Number.isInteger(oldBest?.moves) && oldBest.moves > daily.moves &&
+            oldBest.moves <= 18 && best?.moves === daily.moves && best?.score === daily.score) {
+          const fewer = oldBest.moves - daily.moves;
+          return fewer === 1
+            ? `New Daily best! ${daily.moves} moves, one fewer than your previous best today.`
+            : `New Daily best! ${daily.moves} moves, ${fewer} fewer than your previous best today.`;
+        }
+
+        const streak = meta?.streak, previousStreak = previousMeta?.streak;
+        if (!oldBest && meta?.attempts === 1 && streak?.lastDay === daily.day &&
+            Number.isInteger(streak.count) && streak.count > 1 &&
+            previousStreak?.lastDay && previousStreak.lastDay < daily.day &&
+            streak.count === previousStreak.count + 1) {
+          return `Nice streak! You’ve completed the Daily ${streak.count} days in a row.`;
+        }
+
+        // Celebrate a first completion or a perfect board, not every ordinary replay.
+        if (daily.moves === 6 && !oldBest) return "Perfect board! Six pairs in six moves.";
+        if (!oldBest && meta?.attempts === 1) return `Nice work! You found all six pairs in ${daily.moves} moves.`;
+        return "";
+      }
+      function renderDailyPraise() {
+        const message = dailyPraise && dailyState?.status === "completed" &&
+          dailyState.day === dailyPraise.day && dailyState.attemptId === dailyPraise.attemptId
+          ? dailyPraise.message : "";
+        if (message !== renderedDailyPraise) {
+          $("dailyPraise").textContent = message;
+          renderedDailyPraise = message;
+        }
+      }
       function renderDaily() {
+        renderDailyPraise();
         $("syncDaily").classList.toggle("hidden", !dailyNeedsSync);
         $("syncDaily").disabled = dailyBusy || dailyLoading;
 
@@ -1167,7 +1209,9 @@
             index,
           });
           dailyPendingIndex = null;
+          const praise = dailyCompletionPraise(dailyState, dailyMeta, d);
           dailyState = d.daily;
+          dailyPraise = praise ? { day: dailyState.day, attemptId: dailyState.attemptId, message: praise } : null;
           if (d.meta) dailyMeta = d.meta;
           if (d.reveal) {
             dailyVisible[d.reveal.index] = d.reveal.value;

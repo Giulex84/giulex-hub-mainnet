@@ -36,5 +36,39 @@ vm.runInContext('dailyNeedsSync=false;',ui);const pending=[];ui.statusHold=()=>n
 // Crossing UTC midnight refreshes the board and never submits an old-board flip.
 ui.test.set({...active,day:'2000-01-01'});ui.calls=[];vm.runInContext('api=async(path,body)=>{calls.push(body);return {daily:null,meta:{},leaders:[]}};',ui);await ui.dailyFlip(0);assert.equal(ui.calls[0].action,'daily-status');assert(!ui.calls.some(x=>x.action==='daily-flip'));
 console.log('Daily UI: abort, double tap, sync guards, late status and UTC boundary passed.');
+
+// Use the same Daily flip/render entry point with synthetic server-backed outcomes.
+assert.match(html, /id="dailyPraise"[^>]+role="status"[^>]+aria-atomic="true"/);
+ui.setTimeout=f=>setTimeout(f,0);
+const before={...active,attemptId:'compliment-1',moves:7,firstIndex:10,matches:5};
+const complete={...before,status:'completed',moves:8,firstIndex:null,matches:6,score:846};
+const yesterday=new Date(day+'T00:00:00Z');yesterday.setUTCDate(yesterday.getUTCDate()-1);
+const priorStreak={count:2,lastDay:yesterday.toISOString().slice(0,10)};
+const reveal={index:11,value:'x',firstIndex:10,firstValue:'x',matched:true,pending:false};
+async function praiseCase({prior={best:null},result=complete,meta={attempts:1},lastReveal=reveal}={}){
+  ui.previous=before;ui.prior=prior;ui.finish={daily:result,meta,reveal:lastReveal};ui.calls=[];
+  vm.runInContext('dailyState=previous;dailyMeta=prior;api=async(path,body)=>{calls.push(body.action);return body.action==="daily-flip"?finish:{leaders:[]};};',ui);
+  await ui.dailyFlip(11);
+  const expected=result.status==='completed'?['daily-flip','daily-weekly','daily-leaderboard']:['daily-flip'];
+  assert.deepEqual(ui.calls,expected,'The compliment adds no gameplay network call');
+  return el('dailyPraise').textContent;
+}
+assert.equal(await praiseCase(),'Nice work! You found all six pairs in 8 moves.');
+assert.equal(await praiseCase({prior:{best:null,streak:priorStreak},meta:{attempts:1,streak:{count:3,lastDay:day}}}),'Nice streak! You’ve completed the Daily 3 days in a row.');
+assert.equal(await praiseCase({prior:{best:{moves:10}},meta:{attempts:2,best:{moves:8,score:846}}}),'New Daily best! 8 moves, 2 fewer than your previous best today.');
+assert.equal(await praiseCase({prior:{best:{moves:9}},meta:{attempts:2,best:{moves:8,score:846}}}),'New Daily best! 8 moves, one fewer than your previous best today.');
+assert.equal(await praiseCase({prior:{best:{moves:8}},meta:{attempts:2,best:{moves:8,score:846}}}),'');
+assert.equal(await praiseCase({prior:{best:{moves:10}},meta:{attempts:2,best:{moves:7,score:900}}}),'');
+assert.equal(await praiseCase({result:{...complete,moves:6}}),'Perfect board! Six pairs in six moves.');
+assert.equal(await praiseCase({result:{...complete,status:'failed',matches:5},lastReveal:{...reveal,matched:false}}),'');
+assert.equal(await praiseCase({result:{...complete,attemptId:'stale'},lastReveal:undefined}),'');
+assert.equal(await praiseCase({lastReveal:null}),'','A terminal state returned without the finishing flip is not a new celebration');
+await praiseCase();
+ui.test.set({...before,attemptId:'compliment-2'});ui.renderDaily();
+assert.equal(el('dailyPraise').textContent,'','A fresh board clears the old compliment');
+ui.test.set(complete);
+vm.runInContext('dailyPraise=null;renderDaily();',ui);
+assert.equal(el('dailyPraise').textContent,'','A restored completion is not a new celebration');
+console.log('Daily compliments: completed, perfect, streak, improved/tied best, stale/failed/no reveal, fresh board, restored completion, no additional requests.');
 })().catch(e=>{console.error(e);process.exitCode=1});
 
