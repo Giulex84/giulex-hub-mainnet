@@ -3,7 +3,7 @@ on:
   pull_request:
     branches: [main]
   push:
-    branches: [ops/quality-20261127]
+    branches: [ops/quality-20261127, qa/verify-daily-pvp-20261221]
   workflow_dispatch:
   schedule:
     - cron: '17 6 * * 1'
