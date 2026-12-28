@@ -1,10 +1,11 @@
 const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/strict'),ts=require('typescript');
 const mod={exports:{}};
-let reportReads=0,summitFails=true,pvpFails=true;
+let reportReads=0,summitFails=true,pvpFails=true,measurementFails=true;
 const store={
  isStoreConfigured:()=>true,
  getMetricsReport:async()=>{reportReads++;return[{day:'2026-11-18',uniqueUsers:2}]},
  getPvpOpenReport:async()=>{if(pvpFails)throw Error('PvP observation unavailable');return {rows:[{day:'2026-11-18',users:1}]};},
+ getMeasurementReport:async()=>{if(measurementFails)throw Error('wrongtype measurement fixture');return{enabled:true,rows:[]};},
  getSummitReport:async()=>{if(summitFails)throw Error('sample unavailable');return{rows:[]}}
 };
 vm.runInNewContext(ts.transpileModule(fs.readFileSync('pages/api/metrics.ts','utf8'),{
@@ -29,8 +30,10 @@ async function call(headers){
  assert.equal(partial.body.rows[0].uniqueUsers,2);
  assert.equal(partial.body.summit.unavailable,true);
  assert.equal(partial.body.pvpOpens.unavailable,true);
- summitFails=false;pvpFails=false;
+ assert.equal(partial.body.measurement.unavailable,true);
+ summitFails=false;pvpFails=false;measurementFails=false;
  assert.equal((await call({'x-arena-metrics-key':'test-only'})).body.pvpOpens.rows[0].users,1);
  assert.equal((await call({'x-arena-metrics-key':'test-only'})).body.summit.rows.length,0);
+ assert.equal((await call({'x-arena-metrics-key':'test-only'})).body.measurement.enabled,true);
  console.log('Private report authorization and ordinary attendance during a sample outage passed.');
 })().catch(error=>{console.error(error);process.exitCode=1});

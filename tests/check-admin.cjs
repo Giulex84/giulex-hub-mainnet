@@ -8,5 +8,10 @@ payload={generatedAt:new Date().toISOString(),rows:[{day:'<img onerror=alert(1)>
 payload={generatedAt:new Date().toISOString(),rows:[],summit:{startedAt:'2026-11-18T12:00:00Z',rows:[{day:'2026-11-18',login:4,daily_started:2,daily_completed:2,measuredCompletions:1,measuredFailures:1}]}};
 await ctx.loadReport();assert(el('summitRows').children[0].textContent.includes('Completamento: 50.0%'));
 payload.summit={unavailable:true};await ctx.loadReport();assert(el('summitInfo').textContent.includes('non disponibile'));assert.equal(el('summitRows').children.length,0);
+payload.measurement={enabled:true,rows:[{day:'measured',coverage:'observed',starts:0,completions:0,d1:{eligible:0,returned:0},d7:{eligible:5,returned:0}},{day:'missing',coverage:'unavailable',starts:null,completions:null,d1:null,d7:null}]};
+await ctx.loadReport();
+assert.match(el('measurementRows').children[0].textContent,/Avvii: 0 .*D1: — .*D7: 0\/5/);
+assert.match(el('measurementRows').children[1].textContent,/Avvii: —/);
+payload.measurement={unavailable:true};await ctx.loadReport();assert.equal(el('measurementRows').children.length,0);
 ctx.fetch=()=>new Promise(r=>pending.push(r));const old=ctx.loadReport(),fresh=ctx.loadReport();pending[1]({ok:true,json:async()=>({generatedAt:new Date().toISOString(),rows:[{day:'new',events:{login:7}}]})});await fresh;pending[0]({ok:true,json:async()=>payload});await old;assert.equal(el('logins').textContent,'7');
 assert(!html.includes('id="premium"'));assert(html.includes('data-label'));console.log('Owner dashboard: login-only totals, unavailable returns, outage note, safe rendering and stale-response protection passed.');})().catch(e=>{console.error(e);process.exitCode=1});
