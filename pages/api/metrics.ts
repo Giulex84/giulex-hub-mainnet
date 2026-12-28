@@ -1,6 +1,6 @@
 import crypto from "crypto";
 import type { NextApiRequest, NextApiResponse } from "next";
-import { getMetricsReport, getSummitReport, getPvpOpenReport, isStoreConfigured } from "../../lib/store";
+import { getMetricsReport, getSummitReport, getPvpOpenReport, getMeasurementReport, isStoreConfigured } from "../../lib/store";
 import { bearerFromRequest, verifyPiAccessToken } from "../../lib/pi";
 
 function authorizedBySecret(req: NextApiRequest) {
@@ -30,12 +30,13 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
   if (!isStoreConfigured()) return res.status(503).json({ error: "Persistent store is not configured" });
   const days = Math.max(1, Math.min(90, Number(req.query.days) || 30));
   try {
-    const [rows,summit,pvpOpens] = await Promise.all([
+    const [rows,summit,pvpOpens,measurement] = await Promise.all([
       getMetricsReport(days),
       getSummitReport().catch(() => ({ unavailable: true })),
       Promise.resolve().then(() => getPvpOpenReport(days)).catch(() => ({ unavailable: true })),
+      Promise.resolve().then(() => getMeasurementReport(days)).catch(() => ({ unavailable: true })),
     ]);
-    return res.status(200).json({ generatedAt: new Date().toISOString(), retentionDays: 400, rows, summit, pvpOpens });
+    return res.status(200).json({ generatedAt: new Date().toISOString(), retentionDays: 400, rows, summit, pvpOpens, measurement });
   } catch (error: any) {
     return res.status(500).json({ error: error?.message || "Metrics request failed" });
   }

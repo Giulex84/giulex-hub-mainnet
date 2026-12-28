@@ -43,6 +43,11 @@
 
 
 // @ts-nocheck
+function measureFrom(){const d=process.env.ARENA_MEASUREMENT_START_UTC;return process.env.VERCEL_ENV==="production"&&/^\d{4}-\d{2}-\d{2}$/.test(d||"")&&new Date(Date.parse(d+"T00:00:00Z")||0).toISOString().slice(0,10)===d?d:"";}
+const measureExpiry=day=>Date.parse(day+"T00:00:00Z")/1000+40*86400;
+const funnel=(day,mode)=>"arena:measure:v1:daily:"+day+":"+mode;
+const cohort=day=>"arena:measure:v1:cohort:"+day;
+function measuredSubject(uid,day){const start=measureFrom(),secret=process.env.PI_API_KEY;return !start||!secret||day<start?"":require("crypto").createHmac("sha256",secret).update(JSON.stringify(["daily-v1",day,uid])).digest("hex");}
 function config() {
     const url = process.env.ARENA_KV_KV_REST_API_URL || process.env.ARENA_KV_REDIS_URL || process.env.ARENA_KV_REST_URL || process.env.KV_REST_API_URL || process.env.UPSTASH_REDIS_REST_URL;
     const token = process.env.ARENA_KV_KV_REST_API_TOKEN || process.env.ARENA_KV_REST_TOKEN || process.env.KV_REST_API_TOKEN || process.env.UPSTASH_REDIS_REST_TOKEN;
@@ -177,8 +182,11 @@ else
   reveal={index=idx,value=value,firstIndex=firstIndex,firstValue=firstValue,matched=isMatch,pending=false}
 end
 redis.call("SET",KEYS[1],cjson.encode(daily),"EX",259200)
+if daily.status=="completed" and not daily.replay and ARGV[7]~="" and redis.pcall("SISMEMBER",KEYS[2],ARGV[7])==1 then
+  if redis.pcall("SADD",KEYS[3],ARGV[7])==1 then redis.pcall("EXPIREAT",KEYS[3],ARGV[8]) end
+end
 return cjson.encode({daily=daily,reveal=reveal})`;
-    const raw = await command(["EVAL", script, 1, dailyKey(uid, day), index, maxMoves, new Date().toISOString(), expected ? String(expected.moves) : "", expected ? String(expected.firstIndex) : "", expected?.attemptId || ""]);
+    const raw = await command(["EVAL", script, 3, dailyKey(uid, day), funnel(day,"starts"), funnel(day,"completions"), index, maxMoves, new Date().toISOString(), expected ? String(expected.moves) : "", expected ? String(expected.firstIndex) : "", expected?.attemptId || "", measuredSubject(uid,day), measureExpiry(day)]);
     const result = JSON.parse(raw);
     if (result?.error) {
         const error = new Error(result.error);
@@ -215,8 +223,11 @@ if attempts and (not tonumber(attempts) or tonumber(attempts)<0 or tonumber(atte
 redis.call("SET",KEYS[1],ARGV[1],"EX",259200)
 redis.call("INCR",KEYS[2])
 redis.call("EXPIRE",KEYS[2],259200)
+if ARGV[3]~="" then
+  if redis.pcall("SADD",KEYS[4],ARGV[3])==1 then redis.pcall("EXPIREAT",KEYS[4],ARGV[4]) end
+end
 return ARGV[1]`;
-    return JSON.parse(await command(["EVAL", script, 3, dailyKey(uid, day), dailyAttemptsKey(uid, day), dailyLockKey(uid, day), JSON.stringify(state), lockId]));
+    return JSON.parse(await command(["EVAL", script, 4, dailyKey(uid, day), dailyAttemptsKey(uid, day), dailyLockKey(uid, day), funnel(day,"starts"), JSON.stringify(state), lockId, state.replay?"":measuredSubject(uid,day), measureExpiry(day)]));
 }
 async function resetDailyChallenge(uid, day, state, lockId, expectedAttemptId = "") {
     const script = `
@@ -516,13 +527,15 @@ if count==1 then redis.call('EXPIRE',KEYS[1],ARGV[3]) end
 if redis.call('SADD',KEYS[2],ARGV[1])==1 then
  redis.call('EXPIRE',KEYS[2],ARGV[3])
  local first=redis.call('GET',KEYS[4])
- if not first then redis.call('SET',KEYS[4],ARGV[2],'EX',ARGV[3])
+ if not first then
+  redis.call('SET',KEYS[4],ARGV[2],'EX',ARGV[3])
+  if ARGV[5]~='' and ARGV[2]>ARGV[5] and redis.pcall('SADD',KEYS[6],ARGV[1])==1 then redis.pcall('EXPIREAT',KEYS[6],ARGV[6]) end
  elseif first<ARGV[2] then redis.call('HINCRBY',KEYS[3],'returning',1); redis.call('EXPIRE',KEYS[4],ARGV[3]) end
  redis.call('SET',KEYS[5],ARGV[2],'NX','EX',ARGV[3])
  redis.call('HSETNX',KEYS[3],'startedAt',ARGV[4]); redis.call('EXPIRE',KEYS[3],ARGV[3])
 end
 return 1`;
-  return Number(await command(['EVAL',script,5,prefix+'events:'+day,prefix+'login-users-v1:'+day,prefix+'login-summary-v1:'+day,prefix+"first-seen:"+subject,prefix+'login-tracking-start-v1',subject,day,34560000,new Date().toISOString()]))===1;
+  return Number(await command(['EVAL',script,6,prefix+'events:'+day,prefix+'login-users-v1:'+day,prefix+'login-summary-v1:'+day,prefix+"first-seen:"+subject,prefix+'login-tracking-start-v1',cohort(day),subject,day,34560000,new Date().toISOString(),measureFrom(),measureExpiry(day)]))===1;
 }
 // END MINIMAL ATTENDANCE
 // BEGIN MINIMAL REPORT
@@ -537,6 +550,34 @@ async function getMetricsReport(days){
 // END MINIMAL REPORT
 
 // Isolate short-lived PvP observations from attendance and gameplay.
+export async function getMeasurementReport(days){
+ const start=measureFrom(),today=new Date().toISOString().slice(0,10);
+ if(!start||start>today)return {enabled:false,rows:[]};
+ const shift=(d,i)=>new Date(Date.parse(d+"T00:00:00Z")+i*86400000).toISOString().slice(0,10);
+ const labels=Array.from({length:Math.max(1,Math.min(30,Math.trunc(Number(days)||30)))},(_,i)=>shift(today,-i)).filter(d=>d>=start);
+ const login=day=>"arena:metrics:login-users-v1:"+day;
+ const keys=labels.flatMap(d=>[funnel(d,"starts"),funnel(d,"completions"),cohort(d),login(d),login(shift(d,1)),login(shift(d,7))]);
+ const script=`local out={}
+for i=1,#KEYS,6 do
+ local function retained(key)
+  if redis.call('SCARD',key)==0 then return cjson.null end
+  return #redis.call('SINTER',KEYS[i+2],key)
+ end
+ local gate=ARGV[(i+5)/6]
+ local d1=cjson.null;local d7=cjson.null
+ if gate=='1' or gate=='7' then d1=retained(KEYS[i+4]) end
+ if gate=='7' then d7=retained(KEYS[i+5]) end
+ table.insert(out,{starts=redis.call('SCARD',KEYS[i]),completed=redis.call('SCARD',KEYS[i+1]),eligible=redis.call('SCARD',KEYS[i+2]),own=redis.call('SCARD',KEYS[i+3]),d1=d1,d7=d7})
+end
+return cjson.encode(out)`;
+ const gates=labels.map(d=>d<=start?"0":shift(d,7)<today?"7":shift(d,1)<today?"1":"0");
+ const rows=JSON.parse(await command(["EVAL",script,keys.length,...keys,...gates]));
+ return {enabled:true,start,rows:labels.map((day,i)=>{const r=rows[i],observed=r.own>0||r.starts>0;
+  return {day,coverage:!observed?"unavailable":day===start||day===today?"partial":"observed",
+   starts:observed?r.starts:null,completions:observed?r.completed:null,
+   d1:r.d1===null||r.own===0?null:{eligible:r.eligible,returned:r.d1},
+   d7:r.d7===null||r.own===0?null:{eligible:r.eligible,returned:r.d7}}})};
+}
 const pvpOpenPrefix = 'arena:metrics:pvp-open-v1:';
 export async function recordPvpOpen(day, subject, observedAt) {
   const script = `
