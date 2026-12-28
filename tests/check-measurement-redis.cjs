@@ -38,6 +38,8 @@ try{
  await redis.command(['SET',key+'completions','wrongtype-fixture']);
  await start('failure-fixture','other');await flip('failure-fixture','other',0,null);
  assert.equal((await flip('failure-fixture','other',1,0)).daily.status,'completed');
+ await assert.rejects(()=>s.getMeasurementReport(30),/WRONGTYPE/i);
+ assert.equal((await s.getMetricsReport(7))[0].day,day);
  await redis.command(['DEL',key+'completions']);
  await s.recordMetric(date(-10),'already-seen','login');
  for(const id of ['one','two','already-seen'])await s.recordMetric(date(-8),id,'login');
@@ -48,5 +50,8 @@ try{
  assert.equal(report.rows.find(r=>r.day===date(-7)).d7,null);
  assert.equal(report.rows[0].coverage,'partial');assert.equal(report.rows[0].starts,2);
  assert(!JSON.stringify(report).includes('free-fixture'));
+ await redis.command(['SADD','arena:measure:v1:cohort:'+date(-8),...Array.from({length:5001},(_,i)=>'cap-fixture-'+i)]);
+ const capped=(await s.getMeasurementReport(90)).rows.find(r=>r.day===date(-8));
+ assert.equal(capped.d1,null);assert.equal(capped.d7,null);
  console.log('Isolated Redis: Daily transitions, replay exclusion, lost replies, protected analytics failures and mature cohorts passed.');
 }finally{await redis.stop();}})().catch(e=>{console.error(e);process.exitCode=1;});
