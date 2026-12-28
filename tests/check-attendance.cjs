@@ -2,7 +2,7 @@ const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/st
 (async()=>{const redis=await startRedis();if(!redis)throw Error('Attendance tests require REDIS_TEST_SERVER');try{
 const file=fs.existsSync('lib/store.ts')?'lib/store.ts':'lib/store.js',source=fs.readFileSync(file,'utf8');
 const code=['ATTENDANCE','REPORT'].map(name=>source.match(new RegExp('// BEGIN MINIMAL '+name+'([\\s\\S]*?)// END MINIMAL '+name))[1].replace(/export /g,'')).join('\n');
-const store=vm.runInNewContext(code+';({recordMetric,getMetricsReport})',{command:redis.command,Date,Math});
+const store=vm.runInNewContext(code+';({recordMetric,getMetricsReport})',{command:redis.command,Date,Math,cohort:day=>'arena:measure:v1:cohort:'+day,measureFrom:()=>'',measureExpiry:()=>0});
 const day=new Date().toISOString().slice(0,10),oldDay=new Date(Date.now()-86400000).toISOString().slice(0,10),prefix=source.match(/const prefix=("[^"]+")/)[1];
 const p=JSON.parse(prefix),first=p+(file.endsWith('.ts')?'first-seen:':'login-first-seen-v1:');
 await redis.command(['SET',first+'known',oldDay]);
