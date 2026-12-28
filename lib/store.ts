@@ -561,6 +561,7 @@ export async function getMeasurementReport(days){
 for i=1,#KEYS,6 do
  local function retained(key)
   if redis.call('SCARD',key)==0 then return cjson.null end
+  if redis.call('SCARD',KEYS[i+2])>5000 then return cjson.null end
   return #redis.call('SINTER',KEYS[i+2],key)
  end
  local gate=ARGV[(i+5)/6]

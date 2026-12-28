@@ -283,7 +283,7 @@ if(summit?.unavailable){
 }
 const measurement=data.measurement;
 $('measurementInfo').textContent=measurement?.unavailable?'Rapporto temporaneamente non disponibile.':measurement?.enabled?'Massimo 30 giorni. Conteggi osservati, non una garanzia di copertura completa. D1/D7: accesso Pi esattamente dopo 1/7 giorni UTC dal primo accesso osservato; non misura le partite. — = dato assente o periodo non concluso.':'Misurazione non attiva.';
-const cohortText=x=>x==null?'—':x.returned+'/'+x.eligible;
+const cohortText=x=>x==null||x.eligible===0?'—':x.returned+'/'+x.eligible;
 $('measurementRows').replaceChildren(...(measurement?.rows||[]).map(row=>{
  const line=document.createElement('p');
  line.textContent=row.day+(row.coverage==='partial'?' (parziale)':'')+' · Avvii: '+(row.starts??'—')+' · Completati: '+(row.completions??'—')+' · D1: '+cohortText(row.d1)+' · D7: '+cohortText(row.d7);
