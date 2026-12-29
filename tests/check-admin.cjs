@@ -1,13 +1,13 @@
 const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/strict');
 const file=fs.existsSync('public/admin.html')?'public/admin.html':'admin.html',html=fs.readFileSync(file,'utf8'),script=[...html.matchAll(/<script>\s*([\s\S]*?)<\/script>/g)].at(-1)[1],els=new Map();
 function node(){return{textContent:'',value:'7',dataset:{},children:[],classList:{add(){},remove(){}},replaceChildren(...children){this.children=children},appendChild(child){this.children.push(child)}}}
-function el(id){if(!els.has(id))els.set(id,node());return els.get(id)}
+function el(id){if(!html.includes(`id="${id}"`))return null;if(!els.has(id))els.set(id,node());return els.get(id)}
 let payload,pending=[];const ctx={document:{getElementById:el,createElement:node},Date,encodeURIComponent,Pi:{init(){}},fetch:async()=>({ok:true,json:async()=>payload})};vm.createContext(ctx);vm.runInContext(script+';accessToken="test";',ctx);
 (async()=>{payload={generatedAt:new Date().toISOString(),rows:[{day:'2026-10-20',uniqueUsers:32,returningUsers:31,events:{login:45},dataPartial:true},{day:'2026-10-19',uniqueUsers:197,returningUsers:null,events:{login:282},tracking:'legacy-activity'}]};payload.pvpOpens={startedAt:'2026-10-20T12:00:00Z',rows:[{day:'2026-10-20',users:2,partial:true}]};await ctx.loadReport();assert.equal(el('unique').textContent,'229');assert.equal(el('logins').textContent,'327');assert.equal(el('returningUsers').textContent,'31*');assert(el('rows').children[0].children.find(td=>td.dataset.label==='Note').textContent.includes('disservizio'));assert.equal(el('rows').children[1].children[2].textContent,'—');assert.equal(el('rows').children[0].children[4].textContent,'2 (parziale)');assert.equal(el('rows').children[1].children[4].textContent,'—');
 payload={generatedAt:new Date().toISOString(),rows:[{day:'<img onerror=alert(1)>',events:{login:2}}]};await ctx.loadReport();assert.equal(el('rows').children[0].children[0].textContent,'<img onerror=alert(1)>');assert.equal(el('rows').children[0].children.length,6);
 payload={generatedAt:new Date().toISOString(),rows:[],summit:{startedAt:'2026-11-18T12:00:00Z',rows:[{day:'2026-11-18',login:4,daily_started:2,daily_completed:2,measuredCompletions:1,measuredFailures:1}]}};
-await ctx.loadReport();assert(el('summitRows').children[0].textContent.includes('Completamento: 50.0%'));
-payload.summit={unavailable:true};await ctx.loadReport();assert(el('summitInfo').textContent.includes('non disponibile'));assert.equal(el('summitRows').children.length,0);
+await ctx.loadReport();assert(!html.includes('Daily · 17–20 novembre'));assert.equal(el('summitRows'),null);assert.match(el('reportStatus').textContent,/Aggiornato/);
+payload.summit={unavailable:true};await ctx.loadReport();assert.equal(el('summitInfo'),null);assert.match(el('reportStatus').textContent,/Aggiornato/);
 payload.measurement={enabled:true,rows:[{day:'measured',coverage:'observed',starts:0,completions:0,d1:{eligible:0,returned:0},d7:{eligible:5,returned:0}},{day:'missing',coverage:'unavailable',starts:null,completions:null,d1:null,d7:null}]};
 await ctx.loadReport();
 assert.match(el('measurementRows').children[0].textContent,/Avvii: 0 .*D1: — .*D7: 0\/5/);
